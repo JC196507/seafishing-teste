@@ -1,3 +1,4 @@
+if (typeof VERSOES !== "undefined") VERSOES["script.js"] = "3.0";
 document.addEventListener("DOMContentLoaded", () => {
     // A marca vermelha de «campo em falta» desaparece assim que mexes no campo
     const ecraRegisto = document.getElementById('registo');
@@ -18,7 +19,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('service-worker.js')
-        .then(() => console.log("Service Worker registado!"))
+        .then(registo => {
+            console.log("Service Worker registado!");
+            if (typeof acompanharAtualizacoes === 'function') acompanharAtualizacoes(registo);
+        })
         .catch(error => console.error("Erro no Service Worker:", error));
 }
 
@@ -230,8 +234,9 @@ function chaveCaptura(c) {
     return c.id || [c.data, c.peso, c.tamanho, c.local, c.tipoIsco, c.tipoPeixe, c.tipoPesca, c.mare, c.lua, c.periodoDia].join("|");
 }
 
-function exportarDados() {
-    let conteudo = JSON.stringify({
+// O backup monta-se num só sítio: serve para descarregar e para partilhar.
+function montarBackupTexto() {
+    return JSON.stringify({
         formato: "pesca-ludica-backup",
         versao: 4,
         exportadoEm: new Date().toISOString(),
@@ -240,12 +245,18 @@ function exportarDados() {
         grades: obterGrades(),
         listas: obterListas()
     });
-    let blob = new Blob([conteudo], { type: "application/json" });
+}
+
+function nomeFicheiroBackup() {
+    return `pesca-ludica-backup-${new Date().toISOString().slice(0, 10)}.json`;
+}
+
+function exportarDados() {
+    let blob = new Blob([montarBackupTexto()], { type: "application/json" });
     let url = URL.createObjectURL(blob);
     let a = document.createElement("a");
-    let dataHoje = new Date().toISOString().slice(0, 10);
     a.href = url;
-    a.download = `pesca-ludica-backup-${dataHoje}.json`;
+    a.download = nomeFicheiroBackup();
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -283,6 +294,15 @@ function importarDados(event) {
             let modoRadio = document.querySelector('input[name="modoImportacao"]:checked');
             let modo = modoRadio ? modoRadio.value : "juntar";
             let listasAcrescentadas = 0;
+            let resumo = [];   // o que se vai dizer no fim, numa só mensagem (as mensagens seguintes apagavam as anteriores)
+            // Antes de apagar tudo («Substituir»), guarda uma cópia que podes repor em Dados.
+            // Se não houver espaço para a cópia, não substitui nada.
+            let formatoValido = Array.isArray(bruto) || (bruto && Array.isArray(bruto.capturas));
+            if (!formatoValido) throw new Error("Formato inválido");
+            if (modo === "substituir" && typeof criarCopiaSeguranca === 'function' && !criarCopiaSeguranca()) {
+                exibirMensagem('error', 'Não há espaço para guardar uma cópia dos teus dados atuais, por isso não substituí nada. Faz um backup (Exportar) e tenta outra vez.');
+                return;
+            }
             let dadosImportados;
             let coordsImportadas = null; // só existe em backups do formato novo
             let gradesImportadas = null;  // só existe em backups com grades
@@ -308,7 +328,7 @@ function importarDados(event) {
             if (modo === "substituir") {
                 dadosImportados.forEach(c => { if (!c.id) c.id = gerarIdCaptura(); });
                 if (!guardarCapturas(dadosImportados)) return;
-                exibirMensagem('success', `${dadosImportados.length} capturas importadas (substituíram os dados anteriores).`);
+                resumo.push(`${dadosImportados.length} capturas importadas (substituíram os dados anteriores). Ficou uma cópia dos dados anteriores: podes repô-la em Dados.`);
             } else {
                 let capturasAtuais = obterCapturas();
                 let chavesExistentes = new Set(capturasAtuais.map(c => chaveCaptura(c)));
@@ -317,7 +337,7 @@ function importarDados(event) {
                 let combinadas = capturasAtuais.concat(novas);
                 if (!guardarCapturas(combinadas)) return;
                 let repetidas = dadosImportados.length - novas.length;
-                exibirMensagem('success', `${novas.length} novas capturas importadas${repetidas ? ` (${repetidas} já existiam e foram ignoradas)` : ''}.`);
+                resumo.push(`${novas.length} novas capturas importadas${repetidas ? ` (${repetidas} já existiam e foram ignoradas)` : ''}.`);
             }
 
             if (coordsImportadas) {
@@ -325,24 +345,26 @@ function importarDados(event) {
                 let combinadasCoords = modo === "substituir" ? { ...coordsImportadas } : { ...coordsImportadas, ...atuais };
                 if (guardarCoordsLocais(combinadasCoords)) {
                     let n = Object.keys(combinadasCoords).length;
-                    if (n) exibirMensagem('success', `Posições dos locais no mapa: ${n}.`);
+                    if (n) resumo.push(`Posições dos locais no mapa: ${n}.`);
                 }
             }
 
             if (gradesImportadas) {
                 if (modo === "substituir") {
-                    if (guardarGrades(gradesImportadas)) exibirMensagem('success', `${gradesImportadas.length} grade(s) importada(s).`);
+                    if (guardarGrades(gradesImportadas) && gradesImportadas.length) resumo.push(`${gradesImportadas.length} grade(s) importada(s).`);
                 } else {
                     let juntas = juntarGrades(obterGrades(), gradesImportadas);
-                    if (juntas.adicionadas && guardarGrades(juntas.finais)) exibirMensagem('success', `${juntas.adicionadas} grade(s) nova(s) importada(s).`);
+                    if (juntas.adicionadas && guardarGrades(juntas.finais)) resumo.push(`${juntas.adicionadas} grade(s) nova(s) importada(s).`);
                 }
             }
 
-            if (listasAcrescentadas > 0) exibirMensagem('success', `Listas: ${listasAcrescentadas} item(ns) acrescentado(s).`);
+            if (listasAcrescentadas > 0) resumo.push(`Listas: ${listasAcrescentadas} item(ns) acrescentado(s).`);
+            if (resumo.length) exibirMensagem('success', resumo.join(' '));
 
             preencherAnos();
             setTimeout(atualizarLocaisOrdenados, 0);
             atualizarEstadoBackup();
+            if (typeof atualizarCopiaSeguranca === 'function') atualizarCopiaSeguranca();
         } catch (err) {
             console.error('Erro ao importar o backup:', err);
             exibirMensagem('error', 'Ficheiro inválido. Confirma que é um backup exportado por esta app.');
@@ -522,7 +544,7 @@ function exibirMensagem(tipo, mensagem) {
     // Os erros ficam mais tempo, para dar para ler o que falta
     temporizadoresMensagem[id] = setTimeout(() => {
         messageElement.style.display = 'none';
-    }, tipo === 'error' ? 7000 : 3000);
+    }, tipo === 'error' ? 7000 : (String(mensagem).length > 80 ? 6000 : 3000));   // texto longo precisa de mais tempo para ler
 }
 
 // ===== Navegação entre ecrãs =====
@@ -563,6 +585,9 @@ function aplicarSecao(idSecao) {
   }
   if (idSecao === 'listas' && typeof aoMostrarListas === 'function') {
     aoMostrarListas();
+  }
+  if (idSecao === 'dados' && typeof atualizarCopiaSeguranca === 'function') {
+    atualizarCopiaSeguranca();
   }
   if (idSecao === 'dados' && typeof atualizarDiagnostico === 'function') {
     atualizarDiagnostico();

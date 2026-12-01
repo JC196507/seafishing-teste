@@ -1,5 +1,5 @@
 // service-worker.js
-const CACHE_NAME = 'SeaFishing-cache-v21';
+const CACHE_NAME = 'SeaFishing-cache-v22';
 const urlsToCache = [
     '/',
     'index.html',
@@ -25,6 +25,8 @@ const urlsToCache = [
     'mapa.js',
     'inicio.js',
     'sugestoes.js',
+    'seguranca.js',
+    'novidades.js',
     'https://cdn.jsdelivr.net/npm/chart.js'
 ];
 
@@ -44,6 +46,12 @@ self.addEventListener("activate", (event) => {
       )
     )
   );
+});
+
+// A versão nova fica à espera até a pedires (botão «Atualizar agora» na app), para não
+// interromper o que estás a registar.
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.tipo === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("fetch", (event) => {

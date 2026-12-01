@@ -1,3 +1,4 @@
+if (typeof VERSOES !== "undefined") VERSOES["relatorios.js"] = "3.0";
 // relatorios.js
 // Relatórios pensados para o ecrã do telemóvel: aparecem DENTRO da app, como listas
 // de cartões com letra grande (em vez de janelas novas com tabelas de 8 colunas).

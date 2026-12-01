@@ -1,3 +1,4 @@
+if (typeof VERSOES !== "undefined") VERSOES["sugestoes.js"] = "3.0";
 // sugestoes.js
 // Registo rápido: sugere a fase da lua e o período do dia (calculados offline a
 // partir da data/hora e da posição) e mantém as condições da saída entre capturas.

@@ -1,3 +1,4 @@
+if (typeof VERSOES !== "undefined") VERSOES["inicio.js"] = "3.0";
 // inicio.js
 // Ecrã inicial: resumo do ano e última captura, calculado a partir dos dados
 // já guardados (através de dados.js). Não grava nada.

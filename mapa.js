@@ -1,3 +1,4 @@
+if (typeof VERSOES !== "undefined") VERSOES["mapa.js"] = "3.0";
 // mapa.js
 // Mapa dos locais de pesca (Leaflet + OpenStreetMap, gratuito e sem conta).
 // As posições são marcadas por ti (toque no mapa ou GPS) e ficam guardadas por

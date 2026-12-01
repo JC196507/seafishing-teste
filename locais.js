@@ -1,3 +1,4 @@
+if (typeof VERSOES !== "undefined") VERSOES["locais.js"] = "3.0";
 const concelhosLocais = [
  	{
         concelho: "Figueira da Foz",

@@ -1,3 +1,4 @@
+if (typeof VERSOES !== "undefined") VERSOES["analise_avancada.js"] = "3.0";
 // analise_avancada.js
 // Análises mais profissionais: gráficos, cruzamento maré×período, comparação
 // entre anos, e estatísticas (média/mediana) por espécie.

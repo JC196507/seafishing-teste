@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="app-versao" content="3.0">
     <title>Pesca Lúdica</title>
     <link rel="stylesheet" href="base.css">
     <link rel="stylesheet" href="layout.css">
@@ -34,6 +35,8 @@
     </nav>
     </header>
     <div class="container">
+        <div id="avisoVersoes" class="aviso-topo aviso-versoes" style="display:none" role="alert"><span id="avisoVersoesTexto"></span></div>
+        <div id="avisoAtualizacao" class="aviso-topo aviso-atualizacao" style="display:none" role="status"><span>Há uma versão nova da app. Grava o que estás a registar antes de atualizar.</span><button type="button" onclick="aplicarAtualizacao()">Atualizar agora</button></div>
         <div id="barraVoltar" class="barra-voltar" style="display:none">
             <button type="button" class="botao-voltar" onclick="voltarInicio()"><i class="fas fa-arrow-left"></i> Início</button>
         </div>
@@ -384,6 +387,9 @@
                 <div class="gravar">
                     <button onclick="exportarDados()"><i class="fas fa-download"></i> Exportar Dados (.json)</button>
                 </div>
+                <div class="gravar">
+                    <button type="button" class="botao-secundario" onclick="partilharBackup()"><i class="fas fa-share-nodes"></i> Partilhar backup (Drive, WhatsApp…)</button>
+                </div>
 
                 <h3>Importar</h3>
                 <p>Escolhe um ficheiro de backup exportado anteriormente por esta app.</p>
@@ -395,6 +401,10 @@
                 </div>
                 <div class="form-row">
                     <input type="file" id="ficheiroImportacao" accept="application/json,.json" onchange="importarDados(event)">
+                </div>
+                <p id="copiaSeguranca" class="estado-backup" style="display:none"></p>
+                <div class="gravar" id="copiaSegurancaBotao" style="display:none">
+                    <button type="button" class="botao-secundario" onclick="reporCopiaSeguranca()"><i class="fas fa-rotate-left"></i> Repor os dados de antes da última substituição</button>
                 </div>
 
                 <h3>Listas</h3>
@@ -412,6 +422,8 @@
                     <button type="button" onclick="limparRegistoErros()"><i class="fas fa-eraser"></i> Limpar registo</button>
                 </div>
 
+                <div class="gravar"><button type="button" class="botao-secundario" onclick="abrirNovidades()"><i class="fas fa-bell"></i> Ver novidades</button></div>
+
                 <p class="versao-app">Pesca Lúdica · versão <span id="versaoApp"></span></p>
             </section>
         </div>
@@ -422,13 +434,22 @@
             </div>
         </footer>
     </div>
-<script src="diagnostico.js"></script>
+<div id="novidades" class="novidades-fundo" style="display:none" role="dialog" aria-modal="true" aria-labelledby="novidadesTitulo">
+        <div class="novidades-caixa">
+            <h3 id="novidadesTitulo">Novidades</h3>
+            <div id="novidadesConteudo"></div>
+            <button type="button" onclick="fecharNovidades()">Percebi</button>
+        </div>
+    </div>
+    <script src="diagnostico.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="dados.js"></script>
     <script src="print1.js"></script>
     <script src="relatorios.js"></script>
     <script src="grades.js"></script>
     <script src="listas.js"></script>
+    <script src="seguranca.js"></script>
+    <script src="novidades.js"></script>
 	<script src="script.js"></script>
     <script src="locais.js"></script>
     <script src="analise_avancada.js"></script>

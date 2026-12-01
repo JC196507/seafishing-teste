@@ -1,3 +1,4 @@
+if (typeof VERSOES !== "undefined") VERSOES["print1.js"] = "3.0";
 window.imprimirCapturas = function mostrarAnaliseGlobal() {
     try {
         let ano = document.getElementById("anoConsulta").value;

@@ -1,3 +1,5 @@
+const VERSOES = {};   // cada ficheiro da página regista aqui a sua versão (ver o início de cada um)
+VERSOES["diagnostico.js"] = "3.0";
 // diagnostico.js
 // Registo de erros e relatório de diagnóstico. Tem de ser o PRIMEIRO script da página:
 // assim apanha também o que correr mal enquanto os outros ficheiros carregam
@@ -67,6 +69,39 @@ function limparRegistoErros() {
     if (typeof exibirMensagem === "function") exibirMensagem("success", "Registo de erros limpo.");
 }
 
+// ===== Versões misturadas =====
+// Se o index.html e os scripts não forem todos da mesma versão (envio parcial para o GitHub, cache
+// antiga), a app avisa. Cada ficheiro regista a sua versão no início (VERSOES).
+function verificarVersoes() {
+    let esperado = typeof APP_VERSAO !== "undefined" ? APP_VERSAO : null;
+    if (!esperado) return { esperado: null, problemas: ["dados.js não carregou ou é de uma versão antiga"] };
+    let problemas = [];
+    let meta = document.querySelector('meta[name="app-versao"]');
+    let doHtml = meta ? meta.getAttribute("content") : null;
+    if (!doHtml) problemas.push("index.html é de uma versão antiga");
+    else if (doHtml !== esperado) problemas.push(`index.html é da versão ${doHtml}`);
+    Array.from(document.querySelectorAll("script[src]")).map(s => s.getAttribute("src"))
+        .filter(src => src && !/^https?:/.test(src)).forEach(src => {
+            let nome = src.split("/").pop(), v = VERSOES[nome];
+            if (!v) problemas.push(`${nome} é de uma versão antiga ou não carregou`);
+            else if (v !== esperado) problemas.push(`${nome} é da versão ${v}`);
+        });
+    return { esperado, problemas };
+}
+
+function avisarVersoes() {
+    let r = verificarVersoes();
+    if (!r.problemas.length) return;
+    registarErro("versao", "Ficheiros de versões diferentes: " + r.problemas.join("; "));
+    let el = document.getElementById("avisoVersoes"), t = document.getElementById("avisoVersoesTexto");
+    if (!el) return;
+    let resumo = r.problemas.slice(0, 3).join("; ") + (r.problemas.length > 3 ? `; e mais ${r.problemas.length - 3}` : "");
+    (t || el).textContent = `Atenção: a app tem ficheiros de versões diferentes (${resumo}). Fecha a app por completo e abre outra vez. Se continuar, vê o Diagnóstico em Dados.`;
+    el.style.display = "block";
+}
+
+document.addEventListener("DOMContentLoaded", avisarVersoes);
+
 // ===== Captura automática =====
 
 window.addEventListener("error", ev => {
@@ -128,6 +163,9 @@ function textoDiagnostico() {
         "Data: " + diagFormatarData(new Date().toISOString()),
         "Modo: " + (instalada ? "app instalada" : "browser"),
         "Browser: " + (typeof navigator !== "undefined" ? navigator.userAgent : "?"),
+        "Ficheiros: " + (() => { let v = verificarVersoes(); return v.problemas.length ? "PROBLEMA - " + v.problemas.join("; ") : "todos na versão " + v.esperado; })(),
+        "Armazenamento protegido: " + ({ sim: "sim", nao: "não", indisponivel: "indisponível", erro: "erro" }[typeof estadoArmazenamento !== "undefined" ? estadoArmazenamento : ""] || "desconhecido"),
+        "Cópia de segurança: " + (() => { try { let c = typeof obterCopiaSeguranca === "function" ? obterCopiaSeguranca() : null; return c ? "sim (" + diagFormatarData(c.t) + ")" : "não"; } catch (e) { return "?"; } })(),
         `Dados: ${c.capturas} capturas, ${c.grades} grades, ${c.posicoes} posições no mapa, ${c.listas} itens nas listas`,
         "Armazenamento usado: " + (kb === null ? "?" : kb + " KB (limite habitual cerca de 5000 KB)"),
         ""

@@ -1,3 +1,4 @@
+if (typeof VERSOES !== "undefined") VERSOES["listas.js"] = "3.0";
 // listas.js
 // Locais, espécies e iscos que acrescentas dentro da app.
 //  - As listas de origem (locais.js e o HTML) nunca são alteradas: o que acrescentas

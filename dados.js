@@ -1,14 +1,17 @@
+if (typeof VERSOES !== "undefined") VERSOES["dados.js"] = "3.0";
 // dados.js
 // Camada de acesso aos dados. TODO o resto da app lê e grava capturas através
 // destas funções, nunca directamente no localStorage. Assim, trocar o
 // armazenamento (ex.: para IndexedDB) passa a mexer apenas neste ficheiro.
 
-const APP_VERSAO = "2.9";
+const APP_VERSAO = "3.0";
 const CHAVE_CAPTURAS = "capturas";
 const CHAVE_ULTIMO_BACKUP = "ultimoBackup";
 const CHAVE_COORDS = "locaisCoords";
 const CHAVE_GRADES = "grades";
 const CHAVE_LISTAS = "listasPersonalizadas";
+const CHAVE_ULTIMO_BACKUP_REGISTOS = "ultimoBackupRegistos";
+const LIMITE_REGISTOS_NOVOS = 20;   // a partir daqui, o aviso de backup fica ativo
 
 function obterCapturas() {
     let bruto = null;
@@ -167,9 +170,14 @@ function guardarListas(listas) {
 }
 
 // ===== Registo do último backup =====
+function registosAtuais() {
+    return obterCapturas().length + obterGrades().length;
+}
+
 function registarBackup() {
     try {
         localStorage.setItem(CHAVE_ULTIMO_BACKUP, new Date().toISOString());
+        localStorage.setItem(CHAVE_ULTIMO_BACKUP_REGISTOS, String(registosAtuais()));   // para contar os registos novos desde este backup
     } catch (e) { /* não é crítico */ }
     atualizarEstadoBackup();
 }
@@ -204,8 +212,16 @@ function atualizarEstadoBackup() {
         let dias = Math.floor((Date.now() - ultimo.getTime()) / 86400000);
         let quando = dias <= 0 ? "hoje" : dias === 1 ? "ontem" : `há ${dias} dias`;
         texto = `Último backup: ${ultimo.toLocaleDateString("pt-PT")} (${quando}).`;
-        aviso = dias > 30;
-        if (aviso) texto += " Já passou mais de um mês — convém fazer outro.";
+        let guardado = parseInt(localStorage.getItem(CHAVE_ULTIMO_BACKUP_REGISTOS));   // não existe em backups feitos antes desta função
+        let novos = isNaN(guardado) ? 0 : Math.max(0, registosAtuais() - guardado);
+        if (novos > 0) texto += ` Registos novos desde então: ${novos}.`;
+        if (dias > 30) {
+            aviso = true;
+            texto += " Já passou mais de um mês — convém fazer outro.";
+        } else if (novos >= LIMITE_REGISTOS_NOVOS) {
+            aviso = true;
+            texto += " Convém fazer outro backup.";
+        }
     }
 
     elementos.forEach(el => {

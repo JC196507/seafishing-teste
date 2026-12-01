@@ -1,3 +1,4 @@
+if (typeof VERSOES !== "undefined") VERSOES["grades.js"] = "3.0";
 // grades.js
 // "Grade": saída de pesca SEM capturas (ir pescar e não tirar peixe).
 // Só com as saídas sem peixe é que se percebe a taxa de sucesso: sem elas só se vê

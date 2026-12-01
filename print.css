@@ -24,6 +24,8 @@
     nav,
     footer,
     .barra-voltar,
+    .aviso-topo,
+    .novidades-fundo,
     .message,
     .no-print {
         display: none !important;
